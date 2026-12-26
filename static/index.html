@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Media Organizer &amp; Portable Knowledge Base</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --border: #dfe4ef;
+      --text: #172033;
+      --muted: #5c667d;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container { max-width: 1360px; margin: 0 auto; padding: 22px 20px 64px; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 22px; font-weight: 700; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .status-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      background: #fafbfe;
+    }
+    .status-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .status-value { font-size: 13px; font-weight: 600; word-break: break-all; }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 5px;
+    }
+    .pill-ok { background: var(--success-bg); color: var(--success); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+    .pill-err { background: var(--danger-bg); color: var(--danger); }
+    .pill-info { background: #e0ecff; color: #1e40af; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .field { flex: 1 1 220px; }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafbfe;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: #eef2f8; color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f4; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #166534; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #991b1b; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    .tag-library-panel { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .tag-library-panel.open { display: block; }
+    .tag-chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .master-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #eef2f8;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .master-chip button {
+      background: none;
+      padding: 0 2px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .master-chip button:hover { color: var(--danger); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      background: #e9eef8;
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-badge {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .tab-btn:not(.active) .tab-badge { background: #d3dcf0; color: var(--text); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .banner {
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .banner.visible { display: block; }
+    .banner-dryrun { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .banner-success { background: var(--success-bg); border: 1px solid #86efac; color: var(--success); }
+    .banner-warn { background: var(--warn-bg); border: 1px solid #fde68a; color: var(--warn); }
+    .banner-danger { background: var(--danger-bg); border: 1px solid #fca5a5; color: var(--danger); }
+
+    .progress-wrap { display: none; margin-top: 12px; }
+    .progress-wrap.visible { display: block; }
+    .progress-bar-bg { width: 100%; height: 9px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s ease; }
+    .progress-text { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .section-header h2 { margin: 0; font-size: 16.5px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: #fafbfe;
+    }
+    tr.unsure-row { background: #fffbeb; }
+
+    .thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      display: block;
+    }
+
+    .inline-input {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+    .path-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      padding: 3px 6px;
+      border-radius: 6px;
+      display: inline-block;
+      word-break: break-all;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #eef2f8;
+      color: var(--muted);
+      margin: 2px 3px 2px 0;
+    }
+    .tag-video { background: #ede9fe; color: #5b21b6; }
+    .tag-photo { background: #e0f2fe; color: #0369a1; }
+
+    .row-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin: 2px 3px 2px 0;
+    }
+    .row-tag-chip button {
+      background: none;
+      padding: 0;
+      font-size: 12px;
+      color: #1e40af;
+    }
+
+    .confusion-box {
+      margin-top: 4px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 11.5px;
+    }
+
+    .dup-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #fafbfe;
+    }
+    .dup-side {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+    }
+    .dup-side.flagged { border-color: #fecaca; background: #fffafa; }
+    .dup-meta { font-size: 12px; color: var(--muted); }
+    .dup-meta strong { color: var(--text); display: block; word-break: break-all; }
+
+    .search-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .search-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+    .search-card img { width: 100%; height: 165px; object-fit: cover; background: #0f172a; }
+    .search-card-body { padding: 10px 12px; flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+    .empty-state { text-align: center; padding: 30px 16px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Local Media Organizer &amp; Portable Knowledge Base</h1>
+        <p class="subtitle">Master Tag Library, confusion-aware <code>moondream</code> tagging, archive-wide duplicate detection, <code>YYYY/MM_MonthName/Photos|Videos</code> sorting, and portable ChromaDB search.</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="toggleTagLibBtn" class="btn-secondary" type="button">Manage Tag Library (<span id="tagLibCount">27</span>)</button>
+        <button id="refreshBtn" class="btn-secondary" type="button">Refresh Status</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="status-grid">
+        <div class="status-box">
+          <div class="status-label">Source Drop Folder</div>
+          <div class="status-value" id="sourceDirText">Loading...</div>
+          <span class="pill pill-warn" id="mediaCountPill">Checking...</span>
+        </div>
+        <div class="status-box">
+          <div class="status-label">Local Ollama Models</div>
+          <div class="status-value" id="ollamaUrlText">http://localhost:11434</div>
+          <span class="pill pill-warn" id="ollamaPill">Checking...</span>
+        </div>
+        <div class="status-box">
+          <div class="status-label">Portable Knowledge Base (.media_kb)</div>
+          <div class="status-value" id="kbDirText">Loading...</div>
+          <span class="pill pill-info" id="kbCountPill">0 indexed</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label for="sourceDirInput">Source Folder</label>
+          <input id="sourceDirInput" type="text" value="/Users/kalyansingharoy/Desktop/test_photos" />
+        </div>
+        <div class="field">
+          <label for="archiveDirInput">Target Archive Root (Local or External Drive)</label>
+          <input id="archiveDirInput" type="text" value="/Volumes/Elements/Media_Archive" />
+        </div>
+        <div class="field" style="flex:0 1 190px;">
+          <label for="batchSelect">Batch of 500 (Unique Items)</label>
+          <select id="batchSelect">
+            <option value="0">Batch 1 (1 - 500)</option>
+          </select>
+        </div>
+        <label class="toggle-wrap">
+          <input id="testLimitToggle" type="checkbox" />
+          Test Limit: 50 items
+        </label>
+        <button id="scanBtn" class="btn-primary" type="button">Scan Batch &amp; Preview</button>
+      </div>
+
+      <!-- MASTER TAG LIBRARY EDITOR -->
+      <div id="tagLibraryPanel" class="tag-library-panel">
+        <div class="section-header">
+          <h2>Master Tag Library <span style="font-size:12px; color:var(--muted); font-weight:400;">(Click a tag name to rename, &times; to remove, or add new tags below)</span></h2>
+          <button id="saveTagsBtn" class="btn-success btn-sm" type="button">Save Tag Library</button>
+        </div>
+        <div class="controls" style="margin-bottom:8px;">
+          <div class="field" style="flex:0 1 280px;">
+            <input id="newMasterTagInput" type="text" placeholder="Add new custom tag..." />
+          </div>
+          <button id="addMasterTagBtn" class="btn-primary btn-sm" type="button">+ Add Tag</button>
+          <span id="tagSaveStatus" style="font-size:12.5px; color:var(--success);"></span>
+        </div>
+        <div id="masterTagChips" class="tag-chips-wrap"></div>
+      </div>
+
+      <div id="progressWrap" class="progress-wrap">
+        <div class="progress-bar-bg"><div id="progressFill" class="progress-bar-fill"></div></div>
+        <div id="progressText" class="progress-text">Starting scan...</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="preview">1. Dry-Run Preview <span class="tab-badge" id="badgePreview">0</span></button>
+      <button class="tab-btn" data-tab="duplicates">2. Duplicate Review <span class="tab-badge" id="badgeDuplicates">0</span></button>
+      <button class="tab-btn" data-tab="search">3. Ask &amp; Fetch</button>
+      <button class="tab-btn" data-tab="external">4. External Drive Transfer</button>
+    </div>
+
+    <!-- TAB 1: DRY-RUN PREVIEW -->
+    <div id="tab-preview" class="tab-panel active">
+      <div id="dryRunBanner" class="banner banner-dryrun">
+        <strong>Dry-Run Preview:</strong> Items flagged <strong>Needs Your Input / Unsure</strong> need your tag confirmation. Pick from your Tag Library or type custom tags—filenames update live as <code>YYYY-MM-DD_&lt;Tags&gt;_&lt;Subject&gt;.&lt;ext&gt;</code>. <strong>Nothing is copied or deleted until you confirm.</strong>
+      </div>
+      <div id="copyResultBanner" class="banner"></div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Approved Media &rarr; <code>YYYY/Mon/Photos|Screenshots|Videos</code></h2>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label class="toggle-wrap" style="padding:6px 10px; font-size:12.5px;">
+              <input id="filterUnsureToggle" type="checkbox" />
+              Show Needs Your Input Only (<span id="unsureCountText">0</span>)
+            </label>
+            <button id="confirmCopyBtn" class="btn-success" type="button" disabled>Confirm &amp; Copy to Archive</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 30px;"><input id="selectAllPreview" type="checkbox" checked /></th>
+                <th style="width: 68px;">Preview</th>
+                <th style="width: 170px;">Original &amp; Status</th>
+                <th style="width: 110px;">Date</th>
+                <th style="width: 66px;">Year</th>
+                <th style="width: 118px;">Month</th>
+                <th style="width: 240px;">Tags (Pick or Type)</th>
+                <th style="width: 220px;">Proposed Filename</th>
+                <th>Proposed Archive Path</th>
+              </tr>
+            </thead>
+            <tbody id="previewBody">
+              <tr>
+                <td colspan="9" class="empty-state">
+                  Drop up to 50 mixed photos &amp; videos into <code>~/Desktop/test_photos</code>, then click <strong>Scan &amp; Preview (Dry Run)</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: DUPLICATE REVIEW -->
+    <div id="tab-duplicates" class="tab-panel">
+      <div class="banner banner-warn visible">
+        <strong>Safe Duplicate Review:</strong> Flagged duplicates (matched within this batch OR against older sorted archives) are excluded from the copy list. Only checked duplicates move safely to <strong>macOS Trash</strong> (<code>send2trash</code>) when you click <strong>Confirm &amp; Remove Selected Duplicates</strong>.
+      </div>
+      <div id="trashResultBanner" class="banner"></div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Original vs. Flagged Duplicate <span id="dupPageInfo" style="font-size:12.5px; color:var(--muted); font-weight:500;"></span></h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button id="dupPrevBtn" class="btn-secondary btn-sm" type="button" disabled>&larr; Prev</button>
+            <button id="dupNextBtn" class="btn-secondary btn-sm" type="button" disabled>Next &rarr;</button>
+            <button id="confirmTrashBtn" class="btn-danger btn-sm" type="button" disabled>Trash Checked on Page</button>
+            <button id="trashAllManifestBtn" class="btn-danger btn-sm" type="button" disabled>Confirm &amp; Trash ALL Flagged Duplicates</button>
+          </div>
+        </div>
+        <div id="duplicatesContainer">
+          <div class="empty-state">No duplicates flagged yet. Run <strong>Scan &amp; Preview (Dry Run)</strong> first.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ASK & FETCH -->
+    <div id="tab-search" class="tab-panel">
+      <div class="card">
+        <div class="section-header">
+          <h2>Ask &amp; Fetch from Portable Knowledge Base</h2>
+          <button id="fetchSelectedBtn" class="btn-success" type="button" disabled>Copy Selected to Desktop/Fetched_Media</button>
+        </div>
+
+        <div class="controls" style="margin-bottom: 10px;">
+          <div class="field">
+            <label for="searchArchiveInput">Archive Folder to Search (Local or External Drive)</label>
+            <input id="searchArchiveInput" type="text" value="/Users/kalyansingharoy/Desktop/Media_Archive" />
+          </div>
+          <div class="field" style="flex: 0 1 240px;">
+            <label for="searchVolumeSelect">Quick-Pick Mounted Drive</label>
+            <select id="searchVolumeSelect"><option value="">-- Select External Volume --</option></select>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="searchQueryInput">Natural Language or Tag Request</label>
+            <input id="searchQueryInput" type="text" placeholder='e.g. "top 5 best family photos", "Durga Puja 2024", or "Fun with Piyush"' />
+          </div>
+          <button id="searchBtn" class="btn-primary" type="button">Search Archive</button>
+        </div>
+
+        <div id="searchResultBanner" class="banner" style="margin-top: 12px;"></div>
+        <div id="searchGrid" class="search-grid">
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            After archiving your media (or pointing to an archive on your external drive), search by meaning, tag, or quality above!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: EXTERNAL DRIVE TRANSFER -->
+    <div id="tab-external" class="tab-panel">
+      <div class="card">
+        <div class="section-header">
+          <h2>Move Archive to External Storage (with SHA-256 Verification)</h2>
+        </div>
+        <p class="subtitle" style="margin-bottom: 12px;">
+          Copies your entire <code>&lt;Archive_Root&gt;</code> (including <code>.media_kb/</code> and all <code>YYYY/MM_MonthName/Photos|Videos</code>) to your external drive, verifies SHA-256 checksums for every file, and only enables local cleanup after 100% verification passes.
+        </p>
+
+        <div class="controls" style="margin-bottom: 10px;">
+          <div class="field">
+            <label for="extLocalArchiveInput">Local Staging Archive</label>
+            <input id="extLocalArchiveInput" type="text" value="/Users/kalyansingharoy/Desktop/Media_Archive" />
+          </div>
+          <div class="field" style="flex: 0 1 240px;">
+            <label for="extVolumeSelect">Quick-Pick External Drive</label>
+            <select id="extVolumeSelect"><option value="">-- Select External Volume --</option></select>
+          </div>
+          <div class="field">
+            <label for="extDestInput">External Drive Destination Folder</label>
+            <input id="extDestInput" type="text" placeholder="/Volumes/MyDrive/Media_Archive" />
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="transferExtBtn" class="btn-primary" type="button">Move Archive to External Drive</button>
+          <button id="cleanupLocalBtn" class="btn-danger" type="button" disabled>Clean Up Local Staging Copy (Trash)</button>
+        </div>
+        <div id="extResultBanner" class="banner" style="margin-top: 12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="masterTagsDatalist"></datalist>
+  <script>
+    const sourceDirInput = document.getElementById("sourceDirInput");
+    const archiveDirInput = document.getElementById("archiveDirInput");
+    const batchSelect = document.getElementById("batchSelect");
+    const testLimitToggle = document.getElementById("testLimitToggle");
+    const scanBtn = document.getElementById("scanBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const confirmCopyBtn = document.getElementById("confirmCopyBtn");
+    const confirmTrashBtn = document.getElementById("confirmTrashBtn");
+    const trashAllManifestBtn = document.getElementById("trashAllManifestBtn");
+    const dupPrevBtn = document.getElementById("dupPrevBtn");
+    const dupNextBtn = document.getElementById("dupNextBtn");
+    const dupPageInfo = document.getElementById("dupPageInfo");
+    const masterTagsDatalist = document.getElementById("masterTagsDatalist");
+    const selectAllPreview = document.getElementById("selectAllPreview");
+    const filterUnsureToggle = document.getElementById("filterUnsureToggle");
+    const unsureCountText = document.getElementById("unsureCountText");
+
+    const toggleTagLibBtn = document.getElementById("toggleTagLibBtn");
+    const tagLibCount = document.getElementById("tagLibCount");
+    const tagLibraryPanel = document.getElementById("tagLibraryPanel");
+    const masterTagChips = document.getElementById("masterTagChips");
+    const newMasterTagInput = document.getElementById("newMasterTagInput");
+    const addMasterTagBtn = document.getElementById("addMasterTagBtn");
+    const saveTagsBtn = document.getElementById("saveTagsBtn");
+    const tagSaveStatus = document.getElementById("tagSaveStatus");
+
+    const sourceDirText = document.getElementById("sourceDirText");
+    const mediaCountPill = document.getElementById("mediaCountPill");
+    const ollamaUrlText = document.getElementById("ollamaUrlText");
+    const ollamaPill = document.getElementById("ollamaPill");
+    const kbDirText = document.getElementById("kbDirText");
+    const kbCountPill = document.getElementById("kbCountPill");
+
+    const progressWrap = document.getElementById("progressWrap");
+    const progressFill = document.getElementById("progressFill");
+    const progressText = document.getElementById("progressText");
+
+    const previewBody = document.getElementById("previewBody");
+    const duplicatesContainer = document.getElementById("duplicatesContainer");
+    const badgePreview = document.getElementById("badgePreview");
+    const badgeDuplicates = document.getElementById("badgeDuplicates");
+    const dryRunBanner = document.getElementById("dryRunBanner");
+    const copyResultBanner = document.getElementById("copyResultBanner");
+    const trashResultBanner = document.getElementById("trashResultBanner");
+
+    const searchArchiveInput = document.getElementById("searchArchiveInput");
+    const searchVolumeSelect = document.getElementById("searchVolumeSelect");
+    const searchQueryInput = document.getElementById("searchQueryInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const fetchSelectedBtn = document.getElementById("fetchSelectedBtn");
+    const searchResultBanner = document.getElementById("searchResultBanner");
+    const searchGrid = document.getElementById("searchGrid");
+
+    const extLocalArchiveInput = document.getElementById("extLocalArchiveInput");
+    const extVolumeSelect = document.getElementById("extVolumeSelect");
+    const extDestInput = document.getElementById("extDestInput");
+    const transferExtBtn = document.getElementById("transferExtBtn");
+    const cleanupLocalBtn = document.getElementById("cleanupLocalBtn");
+    const extResultBanner = document.getElementById("extResultBanner");
+
+    let masterTags = [];
+    let previewItems = [];
+    let duplicateItems = [];
+    let totalManifestDuplicates = 0;
+    let dupPage = 1;
+    let dupTotalPages = 1;
+    let searchResults = [];
+    let verifiedExternalPath = null;
+    let activeES = null;
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function slugify(s) {
+      return String(s || "")
+        .replace(/[^A-Za-z0-9\s\-_]+/g, " ")
+        .trim()
+        .split(/[\s_\-]+/)
+        .filter(Boolean)
+        .slice(0, 7)
+        .join("-") || "Media";
+    }
+
+    function rebuildProposedFilename(item) {
+      const tagPart = (item.tags || []).map((t) => slugify(t)).filter(Boolean).join("_");
+      const subj = slugify(item.subject_slug || "Media-Moment");
+      const ext = item.ext || ".jpg";
+      return tagPart ? `${item.date}_${tagPart}_${subj}${ext}` : `${item.date}_Untagged_${subj}${ext}`;
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    // Master Tag Library UI
+    toggleTagLibBtn.addEventListener("click", () => {
+      tagLibraryPanel.classList.toggle("open");
+    });
+
+    function renderMasterTags() {
+      tagLibCount.textContent = masterTags.length;
+      masterTagChips.innerHTML = "";
+      masterTagsDatalist.innerHTML = masterTags.map((t) => `<option value="${esc(t)}"></option>`).join("");
+      masterTags.forEach((tag, idx) => {
+        const span = document.createElement("span");
+        span.className = "master-chip";
+        span.innerHTML = `
+          <span class="rename-tag" data-idx="${idx}" title="Click to rename" style="cursor:pointer;">${esc(tag)}</span>
+          <button class="del-master-tag" data-idx="${idx}" type="button" title="Remove tag">&times;</button>
+        `;
+        masterTagChips.appendChild(span);
+      });
+    }
+
+    masterTagChips.addEventListener("click", (e) => {
+      if (e.target.classList.contains("del-master-tag")) {
+        const idx = Number(e.target.dataset.idx);
+        masterTags.splice(idx, 1);
+        renderMasterTags();
+      } else if (e.target.classList.contains("rename-tag")) {
+        const idx = Number(e.target.dataset.idx);
+        const updated = prompt("Rename tag:", masterTags[idx]);
+        if (updated && updated.trim()) {
+          masterTags[idx] = updated.trim();
+          renderMasterTags();
+        }
+      }
+    });
+
+    addMasterTagBtn.addEventListener("click", () => {
+      const val = newMasterTagInput.value.trim();
+      if (!val) return;
+      if (!masterTags.some((t) => t.toLowerCase() === val.toLowerCase())) {
+        masterTags.push(val);
+        renderMasterTags();
+      }
+      newMasterTagInput.value = "";
+    });
+
+    saveTagsBtn.addEventListener("click", async () => {
+      saveTagsBtn.disabled = true;
+      try {
+        const res = await fetch("/api/tags", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tags: masterTags }),
+        });
+        const data = await res.json();
+        masterTags = data.tags || masterTags;
+        renderMasterTags();
+        tagSaveStatus.textContent = "Saved!";
+        setTimeout(() => { tagSaveStatus.textContent = ""; }, 2500);
+      } finally {
+        saveTagsBtn.disabled = false;
+      }
+    });
+
+    async function loadStatus() {
+      const src = encodeURIComponent(sourceDirInput.value.trim());
+      const arch = encodeURIComponent(archiveDirInput.value.trim());
+      try {
+        const res = await fetch(`/api/status?source_dir=${src}&archive_dir=${arch}`);
+        const data = await res.json();
+
+        masterTags = data.tags || [];
+        renderMasterTags();
+
+        sourceDirText.textContent = data.source_dir;
+        if (data.total_count > 0) {
+          mediaCountPill.textContent = `${data.total_count} items (${data.photo_count} photos, ${data.video_count} videos)`;
+          mediaCountPill.className = "pill pill-ok";
+        } else {
+          mediaCountPill.textContent = "0 items — drop photos/videos into folder";
+          mediaCountPill.className = "pill pill-warn";
+        }
+
+        ollamaUrlText.textContent = `${data.ollama_url} (${data.vision_model})`;
+        if (data.ollama.reachable && data.ollama.has_moondream && data.ollama.has_embed) {
+          ollamaPill.textContent = "moondream & nomic-embed-text ready";
+          ollamaPill.className = "pill pill-ok";
+        } else if (data.ollama.reachable && data.ollama.has_moondream) {
+          ollamaPill.textContent = "moondream ready";
+          ollamaPill.className = "pill pill-ok";
+        } else {
+          ollamaPill.textContent = "Check Ollama connection";
+          ollamaPill.className = "pill pill-warn";
+        }
+
+        kbDirText.textContent = data.kb_stats.kb_dir;
+        kbCountPill.textContent = `${data.kb_stats.count || 0} indexed items`;
+
+        [searchVolumeSelect, extVolumeSelect].forEach((sel) => {
+          const prev = sel.value;
+          sel.innerHTML = '<option value="">-- Select External Volume --</option>';
+          (data.volumes || []).forEach((v) => {
+            const opt = document.createElement("option");
+            opt.value = `${v}/Media_Archive`;
+            opt.textContent = v;
+            sel.appendChild(opt);
+          });
+          if (prev) sel.value = prev;
+        });
+      } catch (err) {
+        ollamaPill.textContent = "Status check failed";
+        ollamaPill.className = "pill pill-err";
+      }
+    }
+
+    searchVolumeSelect.addEventListener("change", () => {
+      if (searchVolumeSelect.value) searchArchiveInput.value = searchVolumeSelect.value;
+    });
+    extVolumeSelect.addEventListener("change", () => {
+      if (extVolumeSelect.value) extDestInput.value = extVolumeSelect.value;
+    });
+
+    function updateBadgesAndButtons() {
+      badgePreview.textContent = previewItems.length;
+      badgeDuplicates.textContent = totalManifestDuplicates || duplicateItems.length;
+      const unsureCnt = previewItems.filter((x) => x.needs_input).length;
+      unsureCountText.textContent = unsureCnt;
+
+      const selCopy = previewItems.filter((x) => x.selected).length;
+      confirmCopyBtn.disabled = selCopy === 0;
+      confirmCopyBtn.textContent = selCopy > 0 ? `Confirm & Copy to Archive (${selCopy})` : "Confirm & Copy to Archive";
+
+      const selDup = duplicateItems.filter((x) => x.checked).length;
+      confirmTrashBtn.disabled = selDup === 0;
+      confirmTrashBtn.textContent = selDup > 0 ? `Trash Checked on Page (${selDup})` : "Trash Checked on Page";
+      trashAllManifestBtn.disabled = totalManifestDuplicates === 0;
+      if (totalManifestDuplicates > 0) {
+        trashAllManifestBtn.textContent = `Confirm & Trash ALL Flagged Duplicates (${totalManifestDuplicates})`;
+      }
+    }
+
+    function computeProposedPath(item) {
+      const cat = item.category || (item.media_type === "Video" ? "Videos" : "Photos");
+      return `${item.year}/${item.month}/${cat}/${item.proposed_filename}`;
+    }
+
+    function renderPreviewRow(item, idx) {
+      const tr = document.createElement("tr");
+      if (item.needs_input) tr.className = "unsure-row";
+      const srcParam = encodeURIComponent(sourceDirInput.value.trim());
+      const typeCls = item.media_type === "Video" ? "tag-video" : "tag-photo";
+      const proposed = computeProposedPath(item);
+
+      const statusHtml = item.needs_input
+        ? `<span class="pill pill-warn" style="margin-top:4px;">Needs Your Input / Unsure</span>
+           <div class="confusion-box"><strong>Guess:</strong> ${esc(item.ai_best_guess || "None")}<br/>${esc(item.confusion_reason || "")}</div>`
+        : `<span class="pill pill-ok" style="margin-top:4px;">Ready (${esc(item.quality_score)}/10)</span>`;
+
+      const tagChipsHtml = (item.tags || [])
+        .map((t, tIdx) => `<span class="row-tag-chip">${esc(t)} <button type="button" class="rm-row-tag" data-idx="${idx}" data-tidx="${tIdx}">&times;</button></span>`)
+        .join("");
+
+      tr.innerHTML = `
+        <td><input type="checkbox" class="preview-check" data-idx="${idx}" ${item.selected ? "checked" : ""} /></td>
+        <td><img class="thumb" src="/api/thumbnail?filename=${encodeURIComponent(item.filename)}&source_dir=${srcParam}" alt="" loading="lazy" /></td>
+        <td>
+          <strong>${esc(item.filename)}</strong><br/>
+          <span class="tag ${typeCls}">${esc(item.media_type)}</span>
+          <span class="tag">${esc(item.resolution || "")}</span>
+          <span class="tag">${esc(item.size_human || "")}</span><br/>
+          ${statusHtml}
+        </td>
+        <td>
+          <input class="inline-input date-input" data-idx="${idx}" value="${esc(item.date)}" />
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(item.date_source)}</div>
+        </td>
+        <td><input class="inline-input year-input" data-idx="${idx}" value="${esc(item.year)}" /></td>
+        <td><input class="inline-input month-input" data-idx="${idx}" value="${esc(item.month)}" /></td>
+        <td>
+          <div id="row-tags-${idx}">${tagChipsHtml || '<span style="font-size:11.5px; color:var(--muted);">No tags yet</span>'}</div>
+          <div style="display:flex; gap:4px; margin-top:5px;">
+            <input class="inline-input custom-tag-inp" list="masterTagsDatalist" data-idx="${idx}" placeholder="Pick or type tag + Enter" style="flex:1;" />
+          </div>
+        </td>
+        <td><input class="inline-input fname-input" id="fname-${idx}" data-idx="${idx}" value="${esc(item.proposed_filename)}" /></td>
+        <td><span class="path-code" id="ppath-${idx}">${esc(proposed)}</span></td>
+      `;
+      return tr;
+    }
+
+    function renderPreviewTable() {
+      previewBody.innerHTML = "";
+      const onlyUnsure = filterUnsureToggle.checked;
+      const rows = previewItems
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => !onlyUnsure || item.needs_input);
+
+      if (rows.length === 0) {
+        previewBody.innerHTML = `<tr><td colspan="9" class="empty-state">${onlyUnsure ? "No items flagged as Needs Your Input." : "No approved items scanned yet."}</td></tr>`;
+      } else {
+        rows.forEach(({ item, idx }) => previewBody.appendChild(renderPreviewRow(item, idx)));
+      }
+      updateBadgesAndButtons();
+    }
+
+    filterUnsureToggle.addEventListener("change", renderPreviewTable);
+
+    previewBody.addEventListener("input", (e) => {
+      const idx = Number(e.target.dataset.idx);
+      const item = previewItems[idx];
+      if (!item) return;
+      if (e.target.classList.contains("date-input")) {
+        item.date = e.target.value;
+        item.proposed_filename = rebuildProposedFilename(item);
+        const fnEl = document.getElementById(`fname-${idx}`);
+        if (fnEl) fnEl.value = item.proposed_filename;
+      }
+      if (e.target.classList.contains("year-input")) item.year = e.target.value;
+      if (e.target.classList.contains("month-input")) item.month = e.target.value;
+      if (e.target.classList.contains("fname-input")) item.proposed_filename = e.target.value;
+
+      const el = document.getElementById(`ppath-${idx}`);
+      if (el) el.textContent = computeProposedPath(item);
+    });
+
+    previewBody.addEventListener("change", (e) => {
+      const idx = Number(e.target.dataset.idx);
+      const item = previewItems[idx];
+      if (!item) return;
+
+      if (e.target.classList.contains("preview-check")) {
+        item.selected = e.target.checked;
+        updateBadgesAndButtons();
+      } else if (e.target.classList.contains("pick-tag-sel") && e.target.value) {
+        const val = e.target.value;
+        if (!item.tags.includes(val)) item.tags.push(val);
+        item.needs_input = false;
+        item.proposed_filename = rebuildProposedFilename(item);
+        renderPreviewTable();
+      }
+    });
+
+    previewBody.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.classList.contains("custom-tag-inp")) {
+        e.preventDefault();
+        const idx = Number(e.target.dataset.idx);
+        const item = previewItems[idx];
+        const val = e.target.value.trim();
+        if (item && val) {
+          if (!item.tags.includes(val)) item.tags.push(val);
+          item.needs_input = false;
+          item.proposed_filename = rebuildProposedFilename(item);
+          renderPreviewTable();
+        }
+      }
+    });
+
+    previewBody.addEventListener("click", (e) => {
+      if (e.target.classList.contains("rm-row-tag")) {
+        const idx = Number(e.target.dataset.idx);
+        const tIdx = Number(e.target.dataset.tidx);
+        const item = previewItems[idx];
+        if (item) {
+          item.tags.splice(tIdx, 1);
+          item.proposed_filename = rebuildProposedFilename(item);
+          renderPreviewTable();
+        }
+      }
+    });
+
+    selectAllPreview.addEventListener("change", () => {
+      previewItems.forEach((x) => { x.selected = selectAllPreview.checked; });
+      renderPreviewTable();
+    });
+
+    function renderDuplicates() {
+      duplicatesContainer.innerHTML = "";
+      if (duplicateItems.length === 0) {
+        duplicatesContainer.innerHTML = `<div class="empty-state">No exact or near-duplicate files detected.</div>`;
+        updateBadgesAndButtons();
+        return;
+      }
+
+      const srcParam = encodeURIComponent(sourceDirInput.value.trim());
+      duplicateItems.forEach((pair, idx) => {
+        const orig = pair.original;
+        const dup = pair.duplicate;
+        const origThumbUrl =
+          orig.source_origin === "Existing Archive"
+            ? `/api/existing-thumbnail?full_path=${encodeURIComponent(orig.full_path)}`
+            : `/api/thumbnail?filename=${encodeURIComponent(orig.filename)}&source_dir=${srcParam}`;
+        const originBadge =
+          orig.source_origin === "Existing Archive"
+            ? `<span class="pill pill-info" style="margin:0 0 4px;">EXISTING ARCHIVE</span>`
+            : `<span class="pill pill-ok" style="margin:0 0 4px;">ORIGINAL (CURRENT BATCH)</span>`;
+
+        const div = document.createElement("div");
+        div.className = "dup-pair";
+        div.innerHTML = `
+          <div class="dup-side">
+            <img class="thumb" src="${origThumbUrl}" alt="" />
+            <div class="dup-meta">
+              ${originBadge}
+              <strong>${esc(orig.display_location || orig.filename)}</strong>
+              ${esc(orig.resolution)} &middot; ${esc(orig.size_human)}
+            </div>
+          </div>
+          <div class="dup-side flagged">
+            <input type="checkbox" class="dup-check" data-idx="${idx}" ${pair.checked ? "checked" : ""} />
+            <img class="thumb" src="/api/thumbnail?filename=${encodeURIComponent(dup.filename)}&source_dir=${srcParam}" alt="" />
+            <div class="dup-meta" style="flex:1;">
+              <span class="pill pill-err" style="margin:0 0 4px;">${esc(pair.reason)}</span>
+              <strong>${esc(dup.filename)}</strong>
+              ${esc(dup.resolution)} &middot; ${esc(dup.size_human)}
+            </div>
+            <button class="btn-secondary btn-sm keep-anyway-btn" data-idx="${idx}" type="button">Keep Anyway</button>
+          </div>
+        `;
+        duplicatesContainer.appendChild(div);
+      });
+      updateBadgesAndButtons();
+    }
+
+    duplicatesContainer.addEventListener("change", (e) => {
+      if (!e.target.classList.contains("dup-check")) return;
+      const idx = Number(e.target.dataset.idx);
+      if (duplicateItems[idx]) {
+        duplicateItems[idx].checked = e.target.checked;
+        updateBadgesAndButtons();
+      }
+    });
+
+    duplicatesContainer.addEventListener("click", async (e) => {
+      if (!e.target.classList.contains("keep-anyway-btn")) return;
+      const idx = Number(e.target.dataset.idx);
+      const pair = duplicateItems[idx];
+      if (!pair) return;
+
+      const btn = e.target;
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
+      try {
+        const srcParam = encodeURIComponent(sourceDirInput.value.trim());
+        const res = await fetch(`/api/analyze-single?filename=${encodeURIComponent(pair.duplicate.filename)}&source_dir=${srcParam}`);
+        const item = await res.json();
+        item.selected = true;
+        previewItems.push(item);
+        duplicateItems.splice(idx, 1);
+        renderPreviewTable();
+        renderDuplicates();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Keep Anyway";
+      }
+    });
+
+    // Scan & Preview (SSE)
+    function startScan() {
+      if (activeES) activeES.close();
+
+      previewItems = [];
+      duplicateItems = [];
+      renderPreviewTable();
+      renderDuplicates();
+      copyResultBanner.className = "banner";
+      trashResultBanner.className = "banner";
+      dryRunBanner.classList.add("visible");
+
+      scanBtn.disabled = true;
+      progressWrap.classList.add("visible");
+      progressFill.style.width = "0%";
+      progressText.textContent = "Listing media files...";
+
+      const src = encodeURIComponent(sourceDirInput.value.trim());
+      const arch = encodeURIComponent(archiveDirInput.value.trim());
+      const offset = Number(batchSelect.value || 0);
+      const limit = testLimitToggle.checked ? 50 : 0;
+      const es = new EventSource(`/api/scan-stream?source_dir=${src}&archive_dir=${arch}&test_limit=${limit}&offset=${offset}&batch_size=500`);
+      activeES = es;
+
+      es.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "start") {
+          if (msg.batch_total === 0) {
+            progressText.textContent = "No photos or videos found in source folder.";
+            progressFill.style.width = "100%";
+            scanBtn.disabled = false;
+            es.close();
+          } else {
+            progressText.textContent = `Scanning ${msg.batch_total} of ${msg.total_in_folder} items...`;
+          }
+        } else if (msg.type === "phase") {
+          progressText.textContent = msg.message;
+        } else if (msg.type === "duplicates") {
+          duplicateItems = (msg.duplicates || []).map((d) => ({ ...d, checked: true }));
+          renderDuplicates();
+          progressText.textContent = `Found ${msg.duplicate_total} duplicate(s). Analyzing ${msg.kept_total} unique items with moondream...`;
+        } else if (msg.type === "item") {
+          const item = { ...msg.item, selected: true };
+          previewItems.push(item);
+          if (previewItems.length === 1) previewBody.innerHTML = "";
+          if (!filterUnsureToggle.checked || item.needs_input) {
+            previewBody.appendChild(renderPreviewRow(item, previewItems.length - 1));
+          }
+          const pct = Math.round((msg.index / msg.total) * 100);
+          progressFill.style.width = `${pct}%`;
+          progressText.textContent = `Analyzed ${msg.index} of ${msg.total}: ${item.filename}`;
+          updateBadgesAndButtons();
+        } else if (msg.type === "done") {
+          const unsureCnt = previewItems.filter((x) => x.needs_input).length;
+          progressText.textContent = `Dry-Run complete: ${msg.kept_total} unique (${unsureCnt} Need Your Input), ${msg.duplicate_total} duplicate(s) flagged.`;
+          scanBtn.disabled = false;
+          es.close();
+          loadStatus();
+        }
+      };
+
+      es.onerror = () => {
+        progressText.textContent = "Scan interrupted or failed.";
+        scanBtn.disabled = false;
+        es.close();
+      };
+    }
+
+    scanBtn.addEventListener("click", startScan);
+
+    // Confirm & Remove Selected Duplicates (send2trash)
+    confirmTrashBtn.addEventListener("click", async () => {
+      const toTrash = duplicateItems.filter((d) => d.checked).map((d) => d.duplicate.filename);
+      if (toTrash.length === 0) return;
+
+      confirmTrashBtn.disabled = true;
+      confirmTrashBtn.textContent = "Moving to Trash...";
+      try {
+        const res = await fetch("/api/trash-duplicates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source_dir: sourceDirInput.value.trim(),
+            archive_dir: archiveDirInput.value.trim(),
+            filenames: toTrash,
+          }),
+        });
+        const data = await res.json();
+        duplicateItems = duplicateItems.filter((d) => !data.trashed.includes(d.duplicate.filename));
+        renderDuplicates();
+        trashResultBanner.className = "banner banner-success visible";
+        trashResultBanner.innerHTML = `<strong>Moved ${data.trashed_count} duplicate(s) safely to macOS Trash.</strong> Removal logged to <code>${esc(data.log_path)}</code>.`;
+        loadStatus();
+      } catch (err) {
+        trashResultBanner.className = "banner banner-danger visible";
+        trashResultBanner.textContent = `Trash failed: ${err}`;
+      } finally {
+        updateBadgesAndButtons();
+      }
+    });
+
+    // Confirm & Copy to Archive + Index KB
+    confirmCopyBtn.addEventListener("click", async () => {
+      const selected = previewItems.filter((x) => x.selected);
+      if (selected.length === 0) return;
+
+      confirmCopyBtn.disabled = true;
+      confirmCopyBtn.textContent = "Copying & Indexing...";
+      copyResultBanner.className = "banner";
+
+      try {
+        const res = await fetch("/api/copy-archive", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source_dir: sourceDirInput.value.trim(),
+            archive_dir: archiveDirInput.value.trim(),
+            items: previewItems,
+          }),
+        });
+        const data = await res.json();
+        copyResultBanner.className = data.error_count === 0 ? "banner banner-success visible" : "banner banner-warn visible";
+        copyResultBanner.innerHTML = `<strong>Done!</strong> Copied &amp; SHA-256 verified <strong>${data.copied_count}</strong> file(s) into <code>${esc(data.archive_dir)}</code>. Indexed <strong>${data.kb_indexed}</strong> item(s) into <code>.media_kb</code>.`;
+        searchArchiveInput.value = data.archive_dir;
+        extLocalArchiveInput.value = data.archive_dir;
+        loadStatus();
+      } catch (err) {
+        copyResultBanner.className = "banner banner-danger visible";
+        copyResultBanner.textContent = `Copy failed: ${err}`;
+      } finally {
+        updateBadgesAndButtons();
+      }
+    });
+
+    // Ask & Fetch Search
+    searchBtn.addEventListener("click", async () => {
+      const query = searchQueryInput.value.trim();
+      if (!query) return;
+
+      searchBtn.disabled = true;
+      searchBtn.textContent = "Searching...";
+      searchResultBanner.className = "banner";
+      searchGrid.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">Searching portable knowledge base...</div>';
+
+      try {
+        const res = await fetch("/api/kb/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            archive_dir: searchArchiveInput.value.trim(),
+            query,
+          }),
+        });
+        const data = await res.json();
+        if (data.error) {
+          searchResultBanner.className = "banner banner-warn visible";
+          searchResultBanner.textContent = data.error;
+          searchGrid.innerHTML = "";
+          return;
+        }
+        searchResults = (data.results || []).map((r) => ({ ...r, selected: true }));
+        if (searchResults.length === 0) {
+          searchGrid.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">No matching media found.</div>';
+          fetchSelectedBtn.disabled = true;
+          return;
+        }
+
+        const archParam = encodeURIComponent(searchArchiveInput.value.trim());
+        searchGrid.innerHTML = "";
+        searchResults.forEach((item, idx) => {
+          const card = document.createElement("div");
+          card.className = "search-card";
+          const typeCls = item.media_type === "Video" ? "tag-video" : "tag-photo";
+          const tagsBadge = item.tags ? `<div style="font-size:11.5px; color:#1e40af; font-weight:600;">Tags: ${esc(item.tags)}</div>` : "";
+          card.innerHTML = `
+            <img src="/api/archive-thumbnail?relative_path=${encodeURIComponent(item.relative_path)}&archive_dir=${archParam}" alt="" />
+            <div class="search-card-body">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label style="font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="checkbox" class="fetch-check" data-idx="${idx}" checked />
+                  Select
+                </label>
+                <span>
+                  <span class="tag ${typeCls}">${esc(item.media_type)}</span>
+                  <span class="pill pill-info" style="margin:0;">Quality ${esc(item.quality_score)}/10</span>
+                </span>
+              </div>
+              <strong style="word-break:break-all;">${esc(item.filename)}</strong>
+              ${tagsBadge}
+              <div style="font-size:11.5px; color:var(--muted);">${esc(item.date)} &middot; Match ${(item.similarity * 100).toFixed(0)}%</div>
+              <div style="font-size:12px;">${esc(item.description)}</div>
+            </div>
+          `;
+          searchGrid.appendChild(card);
+        });
+        fetchSelectedBtn.disabled = false;
+      } catch (err) {
+        searchResultBanner.className = "banner banner-danger visible";
+        searchResultBanner.textContent = `Search error: ${err}`;
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = "Search Archive";
+      }
+    });
+
+    searchGrid.addEventListener("change", (e) => {
+      if (!e.target.classList.contains("fetch-check")) return;
+      const idx = Number(e.target.dataset.idx);
+      if (searchResults[idx]) searchResults[idx].selected = e.target.checked;
+      const cnt = searchResults.filter((x) => x.selected).length;
+      fetchSelectedBtn.disabled = cnt === 0;
+    });
+
+    fetchSelectedBtn.addEventListener("click", async () => {
+      const rels = searchResults.filter((x) => x.selected).map((x) => x.relative_path);
+      if (rels.length === 0) return;
+
+      fetchSelectedBtn.disabled = true;
+      fetchSelectedBtn.textContent = "Fetching...";
+      try {
+        const res = await fetch("/api/kb/fetch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            archive_dir: searchArchiveInput.value.trim(),
+            relative_paths: rels,
+          }),
+        });
+        const data = await res.json();
+        searchResultBanner.className = "banner banner-success visible";
+        searchResultBanner.innerHTML = `<strong>Fetched ${data.copied_count} file(s)</strong> (SHA-256 verified) into <code>${esc(data.fetched_dir)}</code>.`;
+      } catch (err) {
+        searchResultBanner.className = "banner banner-danger visible";
+        searchResultBanner.textContent = `Fetch error: ${err}`;
+      } finally {
+        fetchSelectedBtn.disabled = false;
+        fetchSelectedBtn.textContent = "Copy Selected to Desktop/Fetched_Media";
+      }
+    });
+
+    // External Drive Transfer
+    transferExtBtn.addEventListener("click", async () => {
+      const dest = extDestInput.value.trim();
+      if (!dest) {
+        extResultBanner.className = "banner banner-warn visible";
+        extResultBanner.textContent = "Please enter or select an external drive destination folder.";
+        return;
+      }
+
+      transferExtBtn.disabled = true;
+      transferExtBtn.textContent = "Copying & Verifying SHA-256...";
+      cleanupLocalBtn.disabled = true;
+      verifiedExternalPath = null;
+      extResultBanner.className = "banner";
+
+      try {
+        const res = await fetch("/api/transfer-external", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source_archive_dir: extLocalArchiveInput.value.trim(),
+            external_dest_dir: dest,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Transfer failed");
+
+        if (data.verified_ok) {
+          verifiedExternalPath = data.external_dest_dir;
+          cleanupLocalBtn.disabled = false;
+          searchArchiveInput.value = data.external_dest_dir;
+          extResultBanner.className = "banner banner-success visible";
+          extResultBanner.innerHTML = `<strong>Transfer Complete &amp; 100% Verified!</strong> Copied <strong>${data.verified_files}/${data.total_files}</strong> files (including <code>.media_kb</code>) to <code>${esc(data.external_dest_dir)}</code>. You can now safely clean up the local staging copy.`;
+        } else {
+          extResultBanner.className = "banner banner-danger visible";
+          extResultBanner.textContent = `Verification incomplete: ${data.verified_files}/${data.total_files} verified, ${data.failed_count} failed. Local staging copy was NOT removed.`;
+        }
+      } catch (err) {
+        extResultBanner.className = "banner banner-danger visible";
+        extResultBanner.textContent = `Transfer error: ${err.message || err}`;
+      } finally {
+        transferExtBtn.disabled = false;
+        transferExtBtn.textContent = "Move Archive to External Drive";
+      }
+    });
+
+    cleanupLocalBtn.addEventListener("click", async () => {
+      if (!verifiedExternalPath) return;
+      cleanupLocalBtn.disabled = true;
+      try {
+        const res = await fetch("/api/cleanup-local", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            local_archive_dir: extLocalArchiveInput.value.trim(),
+            external_dest_dir: verifiedExternalPath,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Cleanup failed");
+        extResultBanner.className = "banner banner-success visible";
+        extResultBanner.innerHTML = `<strong>Local staging copy moved safely to macOS Trash:</strong> <code>${esc(data.cleaned_up)}</code>. Your verified archive lives on <code>${esc(verifiedExternalPath)}</code>.`;
+        loadStatus();
+      } catch (err) {
+        extResultBanner.className = "banner banner-danger visible";
+        extResultBanner.textContent = `Cleanup error: ${err.message || err}`;
+        cleanupLocalBtn.disabled = false;
+      }
+    });
+
+    async function loadDedupManifest(page = 1) {
+      try {
+        const res = await fetch(`/api/dedup-manifest?page=${page}&page_size=50`);
+        const data = await res.json();
+        if (!data.exists) return;
+        totalManifestDuplicates = data.duplicate_count || 0;
+        dupPage = data.page || 1;
+        dupTotalPages = data.total_pages || 1;
+        duplicateItems = (data.duplicates || []).map((d) => ({ ...d, checked: true }));
+        dupPageInfo.textContent = `(Page ${dupPage} of ${dupTotalPages} — ${totalManifestDuplicates} total duplicates, ${data.kept_count} unique)`;
+        dupPrevBtn.disabled = dupPage <= 1;
+        dupNextBtn.disabled = dupPage >= dupTotalPages;
+
+        // Populate batch selector (500 per batch)
+        const kept = data.kept_count || 0;
+        const prevBatch = batchSelect.value;
+        batchSelect.innerHTML = "";
+        const numBatches = Math.max(1, Math.ceil(kept / 500));
+        for (let b = 0; b < numBatches; b++) {
+          const start = b * 500 + 1;
+          const end = Math.min(kept, (b + 1) * 500);
+          const opt = document.createElement("option");
+          opt.value = String(b * 500);
+          opt.textContent = `Batch ${b + 1} (${start} - ${end})`;
+          batchSelect.appendChild(opt);
+        }
+        if (prevBatch && Number(prevBatch) < kept) batchSelect.value = prevBatch;
+        renderDuplicates();
+      } catch (e) {}
+    }
+
+    dupPrevBtn.addEventListener("click", () => { if (dupPage > 1) loadDedupManifest(dupPage - 1); });
+    dupNextBtn.addEventListener("click", () => { if (dupPage < dupTotalPages) loadDedupManifest(dupPage + 1); });
+
+    trashAllManifestBtn.addEventListener("click", async () => {
+      if (totalManifestDuplicates === 0) return;
+      trashAllManifestBtn.disabled = true;
+      trashAllManifestBtn.textContent = "Moving all flagged duplicates to Trash...";
+      try {
+        const res = await fetch("/api/trash-all-manifest-duplicates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source_dir: sourceDirInput.value.trim(),
+            archive_dir: archiveDirInput.value.trim(),
+            filenames: [],
+          }),
+        });
+        const data = await res.json();
+        trashResultBanner.className = "banner banner-success visible";
+        trashResultBanner.innerHTML = `<strong>Moved ${data.trashed_count} duplicate(s) safely to macOS Trash.</strong> Remaining: ${data.remaining_duplicates}.`;
+        await loadDedupManifest(1);
+        loadStatus();
+      } catch (err) {
+        trashResultBanner.className = "banner banner-danger visible";
+        trashResultBanner.textContent = `Trash failed: ${err}`;
+      } finally {
+        updateBadgesAndButtons();
+      }
+    });
+
+    refreshBtn.addEventListener("click", () => { loadStatus(); loadDedupManifest(dupPage); });
+    loadStatus();
+    loadDedupManifest(1);
+  </script>
+</body>
+</html>

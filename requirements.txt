@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pillow
+requests
+pillow-heif
+imagehash
+send2trash
+chromadb
+imageio-ffmpeg

@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.tmp_kb/
+dedup_manifest.json
+tags.json
+*.log
